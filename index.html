@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NFC Vault — Como funciona a segurança</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#06060f;
+  --bg2:#0d0d1f;
+  --bg3:#13132e;
+  --card:#0f0f24;
+  --border:rgba(120,120,255,.12);
+  --border2:rgba(130,130,255,.28);
+  --accent:#5b5ef7;
+  --accent2:#7b7ef9;
+  --teal:#2dd4bf;
+  --teal2:rgba(45,212,191,.15);
+  --red:#f87171;
+  --amber:#fbbf24;
+  --text:#e8ebff;
+  --text2:#8890bb;
+  --text3:#444470;
+  --mono:'IBM Plex Mono',monospace;
+  --display:'Syne',sans-serif;
+  --body:'DM Sans',sans-serif;
+  --glow:rgba(91,94,247,.3);
+  --glow-teal:rgba(45,212,191,.25);
+}
+
+html{scroll-behavior:smooth}
+
+body{
+  font-family:var(--body);
+  color:var(--text);
+  background:var(--bg);
+  overflow-x:hidden;
+  line-height:1.6;
+}
+
+/* ── NOISE OVERLAY ── */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:0;opacity:.6;
+}
+
+/* ── GRID BG ── */
+body::after{
+  content:'';
+  position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(91,94,247,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(91,94,247,.04) 1px, transparent 1px);
+  background-size:60px 60px;
+  pointer-events:none;z-index:0;
+}
+
+.wrap{max-width:900px;margin:0 auto;padding:0 24px;position:relative;z-index:1}
+
+/* ── HERO ── */
+.hero{
+  min-height:100vh;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  text-align:center;
+  padding:80px 24px;
+  position:relative;
+}
+
+.hero-glow{
+  position:absolute;
+  width:600px;height:600px;
+  border-radius:50%;
+  background:radial-gradient(circle, rgba(91,94,247,.18) 0%, transparent 70%);
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  pointer-events:none;
+  animation:pulse-glow 4s ease-in-out infinite;
+}
+@keyframes pulse-glow{
+  0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.7}
+  50%{transform:translate(-50%,-50%) scale(1.1);opacity:1}
+}
+
+.badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(91,94,247,.12);
+  border:1px solid rgba(91,94,247,.3);
+  border-radius:100px;
+  padding:6px 16px;
+  font-family:var(--mono);font-size:11px;
+  color:var(--accent2);letter-spacing:1px;
+  margin-bottom:28px;
+  animation:fade-up .6s ease both;
+}
+.badge-dot{width:6px;height:6px;border-radius:50%;background:var(--teal);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+.hero h1{
+  font-family:var(--display);
+  font-size:clamp(42px, 8vw, 80px);
+  font-weight:800;
+  line-height:1.05;
+  letter-spacing:-2px;
+  margin-bottom:20px;
+  animation:fade-up .6s .1s ease both;
+}
+.hero h1 span{
+  background:linear-gradient(135deg, var(--accent2) 0%, var(--teal) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+
+.hero-sub{
+  font-size:18px;color:var(--text2);max-width:520px;
+  font-weight:300;margin-bottom:48px;
+  animation:fade-up .6s .2s ease both;
+}
+
+.hero-stats{
+  display:flex;gap:32px;flex-wrap:wrap;justify-content:center;
+  animation:fade-up .6s .3s ease both;
+}
+.stat{text-align:center}
+.stat-n{font-family:var(--display);font-size:32px;font-weight:800;color:var(--accent2)}
+.stat-l{font-size:12px;color:var(--text3);font-family:var(--mono);letter-spacing:.5px;margin-top:2px}
+
+@keyframes fade-up{
+  from{opacity:0;transform:translateY(20px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+/* ── SECTION ── */
+section{padding:80px 0}
+.sec-label{
+  font-family:var(--mono);font-size:11px;color:var(--teal);
+  letter-spacing:2px;text-transform:uppercase;
+  margin-bottom:12px;display:flex;align-items:center;gap:8px;
+}
+.sec-label::before{content:'';width:24px;height:1px;background:var(--teal)}
+.sec-title{
+  font-family:var(--display);font-size:clamp(28px,5vw,44px);
+  font-weight:800;letter-spacing:-1px;margin-bottom:16px;line-height:1.1;
+}
+.sec-sub{font-size:16px;color:var(--text2);max-width:560px;font-weight:300}
+
+/* ── FLOW ── */
+.flow{
+  margin-top:52px;
+  display:flex;flex-direction:column;gap:0;
+}
+
+.flow-step{
+  display:grid;
+  grid-template-columns:48px 1fr;
+  gap:0 24px;
+  position:relative;
+  opacity:0;transform:translateX(-20px);
+  transition:opacity .5s ease, transform .5s ease;
+}
+.flow-step.visible{opacity:1;transform:translateX(0)}
+
+.flow-left{
+  display:flex;flex-direction:column;align-items:center;
+}
+.flow-num{
+  width:48px;height:48px;border-radius:50%;
+  background:var(--accent);
+  font-family:var(--display);font-size:18px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;
+  color:#fff;flex-shrink:0;
+  box-shadow:0 0 24px var(--glow);
+  position:relative;z-index:1;
+}
+.flow-line{
+  flex:1;width:2px;background:linear-gradient(to bottom, var(--accent), transparent);
+  margin:0 auto;min-height:40px;
+}
+
+.flow-body{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:24px 28px;
+  margin-bottom:16px;
+  transition:border-color .3s;
+}
+.flow-body:hover{border-color:var(--border2)}
+
+.flow-title{
+  font-family:var(--display);font-size:20px;font-weight:700;
+  margin-bottom:8px;letter-spacing:-.3px;
+}
+.flow-desc{font-size:14px;color:var(--text2);margin-bottom:16px;line-height:1.65}
+
+.code-block{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:16px 18px;
+  font-family:var(--mono);
+  font-size:12px;
+  line-height:2;
+  overflow-x:auto;
+}
+.c-key{color:var(--text3)}
+.c-val{color:var(--teal)}
+.c-op{color:var(--accent2)}
+.c-arrow{color:var(--text3)}
+.c-out{color:var(--amber)}
+.c-ok{color:#4ade80}
+.c-err{color:var(--red)}
+
+/* ── CRYPTO LAYERS ── */
+.layers{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+  gap:16px;
+  margin-top:48px;
+}
+
+.layer-card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:28px 24px;
+  position:relative;
+  overflow:hidden;
+  transition:transform .2s,border-color .2s;
+  opacity:0;transform:translateY(20px);
+  transition:opacity .5s ease, transform .5s ease, border-color .2s;
+}
+.layer-card.visible{opacity:1;transform:translateY(0)}
+.layer-card:hover{border-color:var(--border2);transform:translateY(-4px)}
+.layer-card::before{
+  content:'';
+  position:absolute;top:0;left:0;right:0;height:2px;
+}
+.layer-card.purple::before{background:linear-gradient(90deg,var(--accent),transparent)}
+.layer-card.teal::before{background:linear-gradient(90deg,var(--teal),transparent)}
+.layer-card.amber::before{background:linear-gradient(90deg,var(--amber),transparent)}
+
+.layer-icon{font-size:32px;margin-bottom:16px;display:block}
+.layer-name{
+  font-family:var(--mono);font-size:13px;font-weight:600;
+  color:var(--accent2);margin-bottom:6px;letter-spacing:.5px;
+}
+.layer-title{
+  font-family:var(--display);font-size:20px;font-weight:700;
+  margin-bottom:10px;letter-spacing:-.3px;
+}
+.layer-desc{font-size:13px;color:var(--text2);line-height:1.65}
+.layer-tag{
+  display:inline-block;margin-top:14px;
+  background:rgba(91,94,247,.12);border:1px solid rgba(91,94,247,.2);
+  border-radius:6px;padding:3px 10px;
+  font-family:var(--mono);font-size:10px;color:var(--accent2);letter-spacing:.5px;
+}
+.layer-tag.green{background:rgba(45,212,191,.1);border-color:rgba(45,212,191,.2);color:var(--teal)}
+.layer-tag.amber{background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.2);color:var(--amber)}
+
+/* ── ATTACK SIM ── */
+.attack-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:16px;margin-top:48px;
+}
+@media(max-width:600px){.attack-grid{grid-template-columns:1fr}}
+
+.attack-card{
+  border-radius:20px;padding:28px 24px;
+  opacity:0;transform:translateY(20px);
+  transition:opacity .5s ease,transform .5s ease;
+}
+.attack-card.visible{opacity:1;transform:translateY(0)}
+.attack-card.bad{
+  background:rgba(248,113,113,.05);
+  border:1px solid rgba(248,113,113,.2);
+}
+.attack-card.good{
+  background:rgba(45,212,191,.05);
+  border:1px solid rgba(45,212,191,.2);
+}
+.attack-label{
+  font-family:var(--mono);font-size:10px;letter-spacing:1.5px;
+  margin-bottom:14px;font-weight:600;
+}
+.attack-card.bad .attack-label{color:var(--red)}
+.attack-card.good .attack-label{color:var(--teal)}
+.attack-title{
+  font-family:var(--display);font-size:18px;font-weight:700;
+  margin-bottom:12px;letter-spacing:-.3px;
+}
+.attack-list{display:flex;flex-direction:column;gap:8px}
+.attack-item{
+  display:flex;align-items:flex-start;gap:10px;
+  font-size:13px;color:var(--text2);line-height:1.5;
+}
+.attack-item .ico{font-size:15px;flex-shrink:0;margin-top:1px}
+
+/* ── PIPELINE ── */
+.pipeline{
+  margin-top:52px;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:24px;
+  padding:36px 32px;
+  overflow-x:auto;
+}
+.pipe-title{
+  font-family:var(--display);font-size:16px;font-weight:700;
+  margin-bottom:28px;color:var(--text2);letter-spacing:-.3px;
+}
+.pipe-row{
+  display:flex;align-items:center;gap:0;
+  min-width:600px;
+}
+.pipe-node{
+  display:flex;flex-direction:column;align-items:center;
+  flex:1;
+}
+.pipe-box{
+  background:var(--bg2);
+  border:1px solid var(--border2);
+  border-radius:12px;
+  padding:12px 10px;
+  text-align:center;
+  width:100%;
+  position:relative;
+}
+.pipe-box-label{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.5px;margin-bottom:4px;text-transform:uppercase}
+.pipe-box-val{font-family:var(--mono);font-size:11px;color:var(--teal);font-weight:600;word-break:break-all;line-height:1.4}
+.pipe-box.highlight{border-color:var(--accent);background:rgba(91,94,247,.08)}
+.pipe-box.highlight .pipe-box-val{color:var(--accent2)}
+.pipe-arrow{
+  color:var(--text3);font-size:20px;padding:0 6px;flex-shrink:0;
+  animation:arrow-pulse 2s ease-in-out infinite;
+}
+@keyframes arrow-pulse{0%,100%{opacity:.4}50%{opacity:1}}
+
+.pipe-label{font-size:10px;color:var(--text3);margin-top:8px;text-align:center;font-family:var(--mono)}
+
+/* ── FIREBASE VIS ── */
+.firebase-vis{
+  margin-top:52px;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:24px;
+  overflow:hidden;
+}
+.fb-header{
+  background:rgba(91,94,247,.08);
+  border-bottom:1px solid var(--border);
+  padding:16px 24px;
+  display:flex;align-items:center;gap:10px;
+}
+.fb-header-title{font-family:var(--mono);font-size:13px;color:var(--accent2);font-weight:600}
+.fb-header-sub{font-size:12px;color:var(--text3);margin-left:auto}
+.fb-body{padding:24px}
+.fb-tree{font-family:var(--mono);font-size:12px;line-height:2.2}
+.fb-key{color:var(--accent2)}
+.fb-val{color:var(--teal)}
+.fb-comment{color:var(--text3);font-style:italic}
+.fb-indent{padding-left:20px}
+.fb-indent2{padding-left:40px}
+.fb-brace{color:var(--text3)}
+
+/* ── CTA ── */
+.cta{
+  text-align:center;padding:80px 24px 120px;
+  position:relative;
+}
+.cta-glow{
+  position:absolute;
+  width:400px;height:200px;
+  background:radial-gradient(ellipse, rgba(45,212,191,.15) 0%, transparent 70%);
+  bottom:0;left:50%;transform:translateX(-50%);
+  pointer-events:none;
+}
+.cta h2{
+  font-family:var(--display);font-size:clamp(32px,6vw,56px);
+  font-weight:800;letter-spacing:-1.5px;margin-bottom:16px;
+}
+.cta p{font-size:16px;color:var(--text2);margin-bottom:36px;font-weight:300}
+.cta-btn{
+  display:inline-flex;align-items:center;gap:10px;
+  background:linear-gradient(135deg,var(--accent),#4040d0);
+  color:#fff;padding:16px 36px;border-radius:100px;
+  font-family:var(--display);font-size:16px;font-weight:700;
+  text-decoration:none;letter-spacing:-.3px;
+  box-shadow:0 8px 32px var(--glow);
+  transition:transform .2s,box-shadow .2s;
+}
+.cta-btn:hover{transform:translateY(-2px);box-shadow:0 12px 40px var(--glow)}
+
+/* ── DIVIDER ── */
+.divider{
+  width:100%;height:1px;
+  background:linear-gradient(90deg,transparent,var(--border2),transparent);
+  margin:0;
+}
+
+/* ── SCROLL REVEAL ── */
+.reveal{
+  opacity:0;transform:translateY(24px);
+  transition:opacity .6s ease,transform .6s ease;
+}
+.reveal.visible{opacity:1;transform:translateY(0)}
+
+/* ── RESPONSIVE ── */
+@media(max-width:600px){
+  .pipeline{padding:24px 20px}
+  .flow-body{padding:18px 20px}
+  .layers{grid-template-columns:1fr}
+}
+
+/* ── ANIMATED LOCK ── */
+.lock-anim{
+  width:64px;height:64px;margin:0 auto 24px;
+  position:relative;display:flex;align-items:center;justify-content:center;
+  font-size:40px;
+  animation:float 3s ease-in-out infinite;
+}
+@keyframes float{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-8px)}
+}
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div class="badge"><span class="badge-dot"></span>SEGURANÇA DE NÍVEL MILITAR</div>
+  <h1>Seus dados,<br><span>invisíveis ao mundo.</span></h1>
+  <p class="hero-sub">Entenda como o NFC Vault usa criptografia de ponta para garantir que ninguém — além de você — acesse suas senhas.</p>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-n">AES-256</div><div class="stat-l">Criptografia</div></div>
+    <div class="stat"><div class="stat-n">200k</div><div class="stat-l">Iterações PBKDF2</div></div>
+    <div class="stat"><div class="stat-n">SHA-256</div><div class="stat-l">Hash de ID</div></div>
+    <div class="stat"><div class="stat-n">0</div><div class="stat-l">Dados em claro</div></div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- COMO FUNCIONA -->
+<section>
+  <div class="wrap">
+    <div class="sec-label">Passo a passo</div>
+    <h2 class="sec-title reveal">Como o vault é<br>criado e protegido</h2>
+    <p class="sec-sub reveal">Cada vez que você cria um vault com senha, o sistema passa por quatro etapas antes de salvar qualquer coisa.</p>
+
+    <div class="flow">
+
+      <div class="flow-step">
+        <div class="flow-left">
+          <div class="flow-num">1</div>
+          <div class="flow-line"></div>
+        </div>
+        <div class="flow-body">
+          <div class="flow-title">🎲 Salt aleatório é gerado</div>
+          <div class="flow-desc">Um valor de 16 bytes completamente aleatório é gerado na hora. Nunca se repete. Nunca é o mesmo para dois usuários — mesmo que usem a mesma senha.</div>
+          <div class="code-block">
+            <span class="c-key">salt</span> <span class="c-arrow">=</span> <span class="c-op">crypto.getRandomValues</span>(<span class="c-val">16 bytes</span>)<br>
+            <span class="c-arrow">→</span> <span class="c-out">"a3f8c2d1 9b4e7f2a 0c6d8e1b 3f5a7c9d"</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-left">
+          <div class="flow-num">2</div>
+          <div class="flow-line"></div>
+        </div>
+        <div class="flow-body">
+          <div class="flow-title">🔑 Chave derivada com PBKDF2</div>
+          <div class="flow-desc">Sua senha é combinada com o salt e processada 200.000 vezes. Esse processo leva ~1 segundo intencionalmente — tornando ataques de força bruta praticamente impossíveis.</div>
+          <div class="code-block">
+            <span class="c-op">PBKDF2</span>(<span class="c-val">"sua_senha"</span> + <span class="c-val">salt</span>, <span class="c-key">200.000 iterações</span>)<br>
+            <span class="c-arrow">→</span> <span class="c-out">chave: "7b9e2f4a1c8d3e6f..."</span> <span class="c-key">(256 bits)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-left">
+          <div class="flow-num">3</div>
+          <div class="flow-line"></div>
+        </div>
+        <div class="flow-body">
+          <div class="flow-title">🔒 Dados criptografados com AES-GCM</div>
+          <div class="flow-desc">Todas as suas senhas são convertidas para um blob ilegível usando AES-256-GCM — o mesmo padrão usado por bancos e governos. Um IV aleatório garante que o resultado nunca é idêntico.</div>
+          <div class="code-block">
+            <span class="c-op">AES-GCM</span>(<span class="c-val">{ entradas: [...] }</span>, <span class="c-key">chave</span>, <span class="c-key">IV aleatório</span>)<br>
+            <span class="c-arrow">→</span> <span class="c-out">"U2FsdGVkX19a8Kf2mN..."</span> <span class="c-key">(ilegível)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-left">
+          <div class="flow-num">4</div>
+        </div>
+        <div class="flow-body">
+          <div class="flow-title">☁️ Salvo na nuvem de forma anônima</div>
+          <div class="flow-desc">O vault é salvo no Firebase com um ID que é o SHA-256 da sua chave — não seu nome, não seu e-mail. Ninguém sabe quem é o dono do vault.</div>
+          <div class="code-block">
+            <span class="c-key">ID do vault</span> <span class="c-arrow">=</span> <span class="c-op">SHA256</span>(<span class="c-val">chave</span>).slice(<span class="c-key">0, 32</span>)<br>
+            <span class="c-op">Firebase</span>[<span class="c-out">"a1b2c3d4..."</span>] <span class="c-arrow">=</span> <span class="c-val">{ data: blob, salt: salt }</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- PIPELINE VISUAL -->
+<section>
+  <div class="wrap">
+    <div class="sec-label">Visualização</div>
+    <h2 class="sec-title reveal">Do input à nuvem</h2>
+    <p class="sec-sub reveal">Cada dado passa por múltiplas transformações antes de sair do seu dispositivo.</p>
+
+    <div class="pipeline reveal">
+      <div class="pipe-title">Pipeline de criptografia</div>
+      <div class="pipe-row">
+
+        <div class="pipe-node">
+          <div class="pipe-box">
+            <div class="pipe-box-label">Input</div>
+            <div class="pipe-box-val">senha123</div>
+          </div>
+          <div class="pipe-label">Sua senha</div>
+        </div>
+
+        <div class="pipe-arrow">→</div>
+
+        <div class="pipe-node">
+          <div class="pipe-box">
+            <div class="pipe-box-label">Salt</div>
+            <div class="pipe-box-val">a3f8c2d1...</div>
+          </div>
+          <div class="pipe-label">16 bytes aleatórios</div>
+        </div>
+
+        <div class="pipe-arrow">→</div>
+
+        <div class="pipe-node">
+          <div class="pipe-box highlight">
+            <div class="pipe-box-label">PBKDF2 × 200k</div>
+            <div class="pipe-box-val">7b9e2f4a...</div>
+          </div>
+          <div class="pipe-label">Chave 256-bit</div>
+        </div>
+
+        <div class="pipe-arrow">→</div>
+
+        <div class="pipe-node">
+          <div class="pipe-box highlight">
+            <div class="pipe-box-label">AES-256-GCM</div>
+            <div class="pipe-box-val">U2Fsd...</div>
+          </div>
+          <div class="pipe-label">Blob cifrado</div>
+        </div>
+
+        <div class="pipe-arrow">→</div>
+
+        <div class="pipe-node">
+          <div class="pipe-box">
+            <div class="pipe-box-label">Firebase</div>
+            <div class="pipe-box-val">☁️ Salvo</div>
+          </div>
+          <div class="pipe-label">Anônimo + cifrado</div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- CAMADAS DE SEGURANÇA -->
+<section>
+  <div class="wrap">
+    <div class="sec-label">Tecnologia</div>
+    <h2 class="sec-title reveal">Três camadas de proteção</h2>
+    <p class="sec-sub reveal">Cada algoritmo tem um papel específico no sistema de segurança.</p>
+
+    <div class="layers">
+
+      <div class="layer-card purple">
+        <span class="layer-icon">🔐</span>
+        <div class="layer-name">AES-256-GCM</div>
+        <div class="layer-title">Criptografia dos dados</div>
+        <div class="layer-desc">Padrão usado por governos e instituições financeiras. Garante que o conteúdo do vault é completamente ilegível sem a chave correta.</div>
+        <span class="layer-tag">DADOS EM REPOUSO</span>
+      </div>
+
+      <div class="layer-card teal">
+        <span class="layer-icon">⚙️</span>
+        <div class="layer-name">PBKDF2-SHA256</div>
+        <div class="layer-title">Derivação de chave</div>
+        <div class="layer-desc">Transforma sua senha em uma chave criptográfica forte. Com 200.000 iterações, torna ataques de dicionário extremamente lentos e caros.</div>
+        <span class="layer-tag green">PROTEÇÃO CONTRA BRUTE FORCE</span>
+      </div>
+
+      <div class="layer-card amber">
+        <span class="layer-icon">🔍</span>
+        <div class="layer-name">SHA-256</div>
+        <div class="layer-title">Anonimato no banco</div>
+        <div class="layer-desc">O ID do seu vault no Firebase é um hash irreversível. Nenhuma informação pessoal é armazenada — nem nome, nem e-mail, nem IP.</div>
+        <span class="layer-tag amber">PRIVACIDADE TOTAL</span>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- O QUE O ATACANTE VÊ -->
+<section>
+  <div class="wrap">
+    <div class="sec-label">Resistência a ataques</div>
+    <h2 class="sec-title reveal">O que um atacante vê</h2>
+    <p class="sec-sub reveal">Mesmo com acesso total ao banco de dados, um atacante encontra apenas dados inúteis.</p>
+
+    <div class="firebase-vis reveal">
+      <div class="fb-header">
+        <span>🔥</span>
+        <span class="fb-header-title">Firebase Realtime Database</span>
+        <span class="fb-header-sub">Visão do atacante</span>
+      </div>
+      <div class="fb-body">
+        <div class="fb-tree">
+          <span class="fb-brace">{</span><br>
+          <div class="fb-indent">
+            <span class="fb-key">"vaults"</span><span class="fb-brace">: {</span><br>
+            <div class="fb-indent">
+              <span class="fb-key">"a1b2c3d4e5f6g7h8..."</span><span class="fb-brace">: {</span> <span class="fb-comment">// ← quem é esse? impossível saber</span><br>
+              <div class="fb-indent">
+                <span class="fb-key">"data"</span><span class="fb-brace">: </span><span class="fb-val">"U2FsdGVkX19a8Kf2mNpQ..."</span><span class="fb-comment"> // ← ilegível sem a chave</span><br>
+                <span class="fb-key">"salt"</span><span class="fb-brace">: </span><span class="fb-val">"a3f8c2d19b4e7f2a..."</span><span class="fb-comment"> // ← inútil sem a senha</span>
+              </div>
+              <span class="fb-brace">}</span><br>
+              <span class="fb-key">"e5f6g7h8i9j0k1l2..."</span><span class="fb-brace">: {</span> <span class="fb-comment">// ← outro usuário anônimo</span><br>
+              <div class="fb-indent">
+                <span class="fb-key">"data"</span><span class="fb-brace">: </span><span class="fb-val">"V3JsdGVkX20b9Lg3oOrR..."</span><span class="fb-comment"> // ← completamente cifrado</span><br>
+                <span class="fb-key">"salt"</span><span class="fb-brace">: </span><span class="fb-val">"c2b1d0e9f8a7b6c5..."</span>
+              </div>
+              <span class="fb-brace">}</span>
+            </div>
+            <span class="fb-brace">}</span>
+          </div>
+          <span class="fb-brace">}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="attack-grid" style="margin-top:20px">
+      <div class="attack-card bad">
+        <div class="attack-label">❌ SEM O VAULT</div>
+        <div class="attack-title">O que o atacante não consegue</div>
+        <div class="attack-list">
+          <div class="attack-item"><span class="ico">🚫</span>Saber quem é o dono do vault</div>
+          <div class="attack-item"><span class="ico">🚫</span>Ler qualquer senha armazenada</div>
+          <div class="attack-item"><span class="ico">🚫</span>Descobrir a senha original pelo salt</div>
+          <div class="attack-item"><span class="ico">🚫</span>Testar senhas em massa com eficiência</div>
+        </div>
+      </div>
+      <div class="attack-card good">
+        <div class="attack-label">✅ VOCÊ SEMPRE TEM</div>
+        <div class="attack-title">O que protege seus dados</div>
+        <div class="attack-list">
+          <div class="attack-item"><span class="ico">🔑</span>Sua senha ou tag NFC física</div>
+          <div class="attack-item"><span class="ico">🔐</span>Salt único gerado no seu dispositivo</div>
+          <div class="attack-item"><span class="ico">🛡️</span>Chave derivada nunca trafega pela rede</div>
+          <div class="attack-item"><span class="ico">👤</span>Anonimato total no banco de dados</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- NFC ESPECIFICAMENTE -->
+<section>
+  <div class="wrap">
+    <div class="sec-label">Tag NFC</div>
+    <h2 class="sec-title reveal">Desbloqueio físico</h2>
+    <p class="sec-sub reveal">Com a tag NFC, a chave nunca precisa ser digitada — ela está gravada fisicamente no objeto.</p>
+
+    <div class="flow" style="margin-top:36px">
+      <div class="flow-step">
+        <div class="flow-left">
+          <div class="flow-num">📡</div>
+          <div class="flow-line"></div>
+        </div>
+        <div class="flow-body">
+          <div class="flow-title">Tag NFC contém a chave</div>
+          <div class="flow-desc">Uma chave aleatória de 64 caracteres hexadecimais (256 bits) é gravada fisicamente na tag. Ela nunca muda e não tem validade.</div>
+          <div class="code-block">
+            <span class="c-key">tag NFC contém:</span><br>
+            <span class="c-out">"7b9e2f4a1c8d3e6f0a2b4c8d1e3f5a7b9c2d4e6f8a0b2c4d6e8f0a1b3c5d7e9f"</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-left">
+          <div class="flow-num">📱</div>
+          <div class="flow-line"></div>
+        </div>
+        <div class="flow-body">
+          <div class="flow-title">Celular lê instantaneamente</div>
+          <div class="flow-desc">Ao aproximar o celular, a chave é lida via Web NFC API em menos de 1 segundo. Nenhuma digitação, nenhum QR code, nenhum app extra.</div>
+          <div class="code-block">
+            <span class="c-op">NDEFReader.scan()</span> <span class="c-arrow">→</span> <span class="c-val">chave lida</span><br>
+            <span class="c-key">tempo:</span> <span class="c-ok">~0.5 segundos</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-left">
+          <div class="flow-num">✅</div>
+        </div>
+        <div class="flow-body">
+          <div class="flow-title">Vault desbloqueado</div>
+          <div class="flow-desc">A chave da tag é usada para calcular o ID do vault, buscar o blob cifrado no Firebase e decriptar os dados — tudo automaticamente.</div>
+          <div class="code-block">
+            <span class="c-op">SHA256</span>(<span class="c-val">chave</span>) <span class="c-arrow">→</span> <span class="c-key">ID do vault</span><br>
+            <span class="c-op">Firebase.get</span>(<span class="c-key">ID</span>) <span class="c-arrow">→</span> <span class="c-key">blob cifrado</span><br>
+            <span class="c-op">AES-GCM.dec</span>(<span class="c-key">blob, chave</span>) <span class="c-arrow">→</span> <span class="c-ok">✓ Vault aberto!</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta">
+  <div class="cta-glow"></div>
+  <div class="lock-anim">🔐</div>
+  <h2>Segurança que<br>você pode entender.</h2>
+  <p>Sem caixas pretas. Sem servidores ocultos. Seu vault, suas regras.</p>
+  <a href="#" class="cta-btn">📡 Acessar o NFC Vault</a>
+</section>
+
+<script>
+// Scroll reveal
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if(e.isIntersecting){
+      e.target.classList.add('visible');
+    }
+  });
+}, {threshold: 0.15});
+
+document.querySelectorAll('.reveal, .flow-step, .layer-card, .attack-card').forEach(el => {
+  observer.observe(el);
+});
+
+// Stagger flow steps
+document.querySelectorAll('.flow-step').forEach((el, i) => {
+  el.style.transitionDelay = `${i * 0.12}s`;
+});
+
+// Stagger layer cards
+document.querySelectorAll('.layer-card').forEach((el, i) => {
+  el.style.transitionDelay = `${i * 0.1}s`;
+});
+
+// Stagger attack cards
+document.querySelectorAll('.attack-card').forEach((el, i) => {
+  el.style.transitionDelay = `${i * 0.1}s`;
+});
+</script>
+</body>
+</html>
